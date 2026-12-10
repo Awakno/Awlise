@@ -1,37 +1,11 @@
 import aiohttp
 from urllib.parse import urlencode
-
-from bs4 import BeautifulSoup
 from ..models.session import Session
 from ..core.request import Request
 
 
 class FetcherError(Exception):
     pass
-
-
-class AuthenticationError(ValueError):
-    """Raised when Alise rejects the credentials or token."""
-
-    pass
-
-
-def _check_authentication(response) -> None:
-    """
-    Alise always sets a PHPSESSID cookie, even when the login fails.
-    A successful login redirects (302) to aliIndexClient.php, a failed one
-    renders the login page again with an error alert.
-    """
-    if 300 <= response["status"] < 400:
-        return
-
-    html = response["bytes"].decode("utf-8", errors="replace")
-    soup = BeautifulSoup(html, "html.parser")
-    alert = soup.select_one(".fam-alerte--danger, [role=alert]")
-    if alert:
-        raise AuthenticationError(alert.get_text(" ", strip=True))
-    if soup.find("form", id="frmAuthentification"):
-        raise AuthenticationError("Authentication failed")
 
 
 async def default_fetcher(req: Request):
@@ -83,7 +57,7 @@ async def login_credentials(
 
     request = Request(f"aliAuthentification.php?site={site_id}")
     form_data = urlencode(
-        {"txtLogin": username, "txtMdp": password}
+        {"txtLogin": username, "txtMdp": password, "chkKeepSession": "1"}
     )
     request.set_form_data(form_data)
 
@@ -91,8 +65,6 @@ async def login_credentials(
         response = await fetcher(request)
     except FetcherError as e:
         raise ValueError(f"Login request failed: {e}")
-
-    _check_authentication(response)
 
     cookies = get_cookies_from_response(response)
     session_id = cookies.get("PHPSESSID")
@@ -110,8 +82,6 @@ async def login_token(site_id: str, token: str, fetcher=None) -> Session:
         response = await fetcher(request)
     except FetcherError as e:
         raise ValueError(f"Token login request failed: {e}")
-
-    _check_authentication(response)
 
     cookies = get_cookies_from_response(response)
     session_id = cookies.get("PHPSESSID")
