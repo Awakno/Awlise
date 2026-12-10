@@ -17,30 +17,13 @@ pip install awlise
 ## Usage
 
 ```python
-import asyncio
-from awlise import (
-    AuthenticationError, bookMeal, getBookings, getOperation, home, login_credentials,
+from awlise import login_credentials
+
+# Example usage
+session = asyncio.run(
+    login_credentials(site_id="example_site", username="user", password="password")
 )
-
-async def main():
-    try:
-        session = await login_credentials(site_id="aes00000", username="user", password="password")
-    except AuthenticationError as e:
-        print("Login refused:", e)
-        return
-
-    info = await home(session)            # name, address, balance, children
-    bookings = await getBookings(session) # one Booking per calendar day (ISO date, status)
-    operations = await getOperation(session)
-
-    day = next(b for b in bookings if b.status == "available")
-    await bookMeal(session, day.identifier)               # book
-    # await bookMeal(session, day.identifier, cancel=True) # cancel (use the identifier of a "reserved" day)
-
-asyncio.run(main())
 ```
-
-`Booking.status` is one of `available`, `reserved` (see `cancelable`), `non-reservable` or `past`.
 
 ## Implementations
 

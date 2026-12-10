@@ -1,7 +1,6 @@
 from awlise.models.session import Session
 from awlise.core.request import Request
 from awlise.parser.home import _html_home_parser
-from awlise.models.home import Home
 
 
 class HomeError(Exception):
@@ -9,7 +8,7 @@ class HomeError(Exception):
     pass
 
 
-async def home(session: Session) -> Home:
+async def home(session: Session) -> str:
     request = Request("aliIndexClient.php")
     request.set_session(session.get("id"))
 
